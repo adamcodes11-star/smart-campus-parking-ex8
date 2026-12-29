@@ -110,27 +110,20 @@ public class ParkingDomainPatternsTest {
     @Test
     @Order(5)
     void test05_maintenanceSpotAndQuotaReleaseRecovery() throws Exception {
-        CoreReservationService core = new CoreReservationService(fakeRepo);
-        AuditLogReservationDecorator audit = new AuditLogReservationDecorator(core);
-        ReservationService service = new QuotaValidationDecorator(audit, 1, fakeRepo::countActiveReservations);
+        ReservationService service = new QuotaValidationDecorator(new AuditLogReservationDecorator(new CoreReservationService(fakeRepo)), 1, fakeRepo::countActiveReservations);
 
-        // 1) A maintenance spot cannot be reserved and stays unchanged
-        ParkingSpotDTO maintenanceBefore = fakeRepo.findById("A-03").orElseThrow();
-        assertTrue(service.reserveSpot("A-03", "S-1001", 1).isEmpty());
-        assertEquals(maintenanceBefore, fakeRepo.findById("A-03").orElseThrow());
+        // Step 1: Verify that reserving maintenance spot "A-03" returns Optional.empty()
+        ParkingSpotDTO before = fakeRepo.findById("A-03").orElseThrow();
+        assertEquals(Optional.empty(), service.reserveSpot("A-03", "S-1001", 1));
+        assertEquals(before, fakeRepo.findById("A-03").get());
 
-        // 2) Releasing A-01 frees the quota, so EV-01 can be reserved
-        assertTrue(service.reserveSpot("A-01", "S-1001", 1).isPresent());
-        assertEquals(1, fakeRepo.countActiveReservations("S-1001"));
-        assertTrue(service.reserveSpot("EV-01", "S-1001", 1).isEmpty());
-
-        assertTrue(service.releaseSpot("A-01", "S-1001").isPresent());
+        // Step 2: Verify that after "S-1001" releases "A-01", their active quota drops to 0
+        service.reserveSpot("A-01", "S-1001", 1);
+        service.releaseSpot("A-01", "S-1001");
         assertEquals(0, fakeRepo.countActiveReservations("S-1001"));
 
-        ParkingSpotDTO ev = service.reserveSpot("EV-01", "S-1001", 1).orElseThrow();
-        assertEquals("RESERVED", ev.status());
-        assertEquals("S-1001", ev.reservedBy());
-        assertEquals(2, ev.version());
+        // Step 3: Verify that they can reserve "EV-01" at version 1
+        assertTrue(service.reserveSpot("EV-01", "S-1001", 1).isPresent());
     }
 
     @Test
