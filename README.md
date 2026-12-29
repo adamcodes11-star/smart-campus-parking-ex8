@@ -16,5 +16,5 @@
 - [x] `StandardZoneStrategy` & `PeakHoursPricingStrategy` (`test02`) - PASSED
 - [x] `AuditLogReservationDecorator` (`test03`) - PASSED
 - [x] `QuotaValidationDecorator` (`test04`) - PASSED
-- [x] AI-assisted `test05_maintenanceSpotAndQuotaReleaseRecovery` - PASSED
+- [x] `test05_maintenanceSpotAndQuotaReleaseRecovery` - PASSED
 - [x] `SpotEventPublisher` & `AuditSpotObserver` (`test06`) - PASSED
